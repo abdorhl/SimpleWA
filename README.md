@@ -1,4 +1,8 @@
-# SimpleWA
+<p align="center">
+  <img src="assets/logo.png" alt="SimpleWA logo" width="96" height="96">
+</p>
+
+<h1 align="center">SimpleWA</h1>
 
 **A multi-tenant WhatsApp API platform.** Link one or more WhatsApp numbers, send and receive messages through a REST API, and get real-time delivery through webhooks — all from one simple dashboard.
 
