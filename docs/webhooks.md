@@ -1,66 +1,102 @@
 # Webhooks
 
-Register a URL to receive real-time events as they happen — new messages, sent-message confirmations, and worker/session-health signals.
+Webhooks deliver inbound messages, outbound-message events, and worker-health events to your server or automation platform in real time.
 
-## Registering a webhook
+## Register a webhook
 
+```bash
+curl -X POST https://simplewa.com/api/saas/webhooks \
+  -H "X-API-Key: swa_live_..." \
+  -H "Content-Type: application/json" \
+  -d '{
+    "url":"https://your-server.example.com/simplewa-webhook",
+    "events":["message.received","message.sent"],
+    "secret":"replace-with-a-long-random-secret",
+    "sessionId":null
+  }'
 ```
-POST https://simplewa.com/api/saas/webhooks
-X-API-Key: swa_live_...
-Content-Type: application/json
 
-{
-  "url": "https://your-server.example.com/simplewa-webhook",
-  "events": ["message.received", "message.sent"],
-  "sessionId": null
-}
-```
+- `url` must be a publicly reachable HTTPS URL. Private, internal, loopback, LAN, and Docker-only targets are rejected.
+- `events` selects the event types to deliver.
+- `secret` is optional but strongly recommended; SimpleWA uses it to sign the exact request body.
+- `sessionId` is optional. Omit it or use `null` for all account sessions, or provide one session UUID.
+- `headers`, `filters`, `active`, and `retryCount` are optional advanced settings.
 
-- `url` — where events get delivered. **Must be a real, publicly reachable HTTPS URL** — SimpleWA blocks private/internal/loopback addresses (RFC1918 ranges, `localhost`, Docker-internal IPs, etc.) as a security measure, since a webhook target that only resolves internally can never actually be reached from our servers. If you're testing with a self-hosted receiver (e.g. n8n) behind a firewall, front it with a reverse proxy on a real domain, or a tunnel like ngrok or Cloudflare Tunnel.
-- `events` — which event types to receive (see below).
-- `sessionId` — optional; omit or set `null` to receive events from every session on your account, or scope to a single session's ID.
+You can list, read, update, and delete configurations with `GET`, `PATCH`, and `DELETE` under `/api/saas/webhooks`.
 
-## Events that fire today
+## Current events
 
-| Event | Fires when |
+| Event | Sent when |
 |---|---|
-| `message.received` | An inbound WhatsApp message arrives on a connected session |
-| `message.sent` | An outbound message is confirmed sent through the API |
-| `worker.offline` | The underlying infrastructure node for a session goes offline (session flips to `needs_reconnect`) |
+| `message.received` | An inbound WhatsApp message arrives |
+| `message.sent` | An outbound WhatsApp message is reported by the connected session |
+| `worker.offline` | A session's assigned worker becomes unavailable |
 
-## Payload shape
+`session.status_changed` is not currently emitted.
+
+## Message payload
 
 ```json
 {
   "type": "message.received",
   "sessionId": "8bb6d95a-80e2-466e-b09a-b7762128ccf4",
-  "tenantId": "...",
-  "timestamp": "2026-07-11T12:00:00.000Z",
+  "tenantId": "tenant-id",
+  "timestamp": "2026-07-20T12:00:00.000Z",
   "data": {
-    "waMessageId": "...",
+    "waMessageId": "provider-message-id",
     "chatId": "15551234567@s.whatsapp.net",
     "fromMe": false,
     "body": "Hi, is this in stock?",
-    "messageType": "conversation"
+    "messageType": "conversation",
+    "timestamp": 1784548800
   }
 }
 ```
 
-## Verifying delivery authenticity
+The payload tells you the message type but does not embed downloaded media bytes. Do not assume every event has text in `data.body`; branch on `data.messageType` when processing media or other WhatsApp message types.
 
-Every delivery includes these headers:
+## Delivery headers
 
-```
+```text
 X-Webhook-Event: message.received
 X-Webhook-Session-Id: 8bb6d95a-80e2-466e-b09a-b7762128ccf4
-X-Webhook-Tenant-Id: ...
+X-Webhook-Tenant-Id: tenant-id
 X-Webhook-Attempt: 1
-X-Webhook-Delivery-Id: ...
-X-Webhook-Signature: <HMAC-SHA256 of the raw body, using your webhook secret>
+X-Webhook-Delivery-Id: attempt-uuid
+X-Webhook-Signature: hexadecimal-hmac-sha256
 ```
 
-Compute an HMAC-SHA256 of the exact raw request body using the secret shown when you registered the webhook, and compare it to `X-Webhook-Signature` before trusting the payload. Retried deliveries reuse the same `X-Webhook-Delivery-Id` — dedupe on that value if your receiver isn't idempotent.
+`X-Webhook-Signature` is included only when the configuration has a secret. The delivery ID identifies a delivery attempt, so for message-event idempotency use stable event fields such as `type`, `sessionId`, and `data.waMessageId`.
 
-## Skip writing a receiver entirely
+## Verify the signature
 
-The official [n8n community node](n8n-integration.md)'s **SimpleWA Trigger** registers and deregisters the webhook for you automatically when you activate/deactivate a workflow — no manual `POST` above required if you're using n8n.
+Compute an HMAC-SHA256 over the exact raw request body using the secret you supplied, then compare the hexadecimal digest with `X-Webhook-Signature` using a timing-safe comparison.
+
+Node.js example:
+
+```js
+import crypto from 'node:crypto';
+
+export function isValidSimpleWASignature(rawBody, receivedSignature, secret) {
+  if (!receivedSignature) return false;
+  const expected = crypto
+    .createHmac('sha256', secret)
+    .update(rawBody)
+    .digest('hex');
+
+  const expectedBuffer = Buffer.from(expected, 'hex');
+  const receivedBuffer = Buffer.from(receivedSignature, 'hex');
+  return expectedBuffer.length === receivedBuffer.length &&
+    crypto.timingSafeEqual(expectedBuffer, receivedBuffer);
+}
+```
+
+Keep access to the raw body in your web framework; parsing and serializing JSON again can produce different bytes and invalidate a correct signature.
+
+## Retries
+
+SimpleWA retries failed delivery attempts with exponential backoff. Your endpoint should return any `2xx` status only after it has accepted the event. Make the receiver idempotent so a retry cannot create duplicate replies, orders, or records.
+
+## n8n
+
+The [SimpleWA Trigger](n8n-integration.md) registers and removes its webhook automatically with the n8n workflow lifecycle, so n8n users normally do not need to call the webhook API manually.

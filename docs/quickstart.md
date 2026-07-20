@@ -1,39 +1,62 @@
 # Quickstart
 
-This walks through connecting your first WhatsApp number and sending a message through the [SimpleWA](https://simplewa.com) API.
+This guide connects your first WhatsApp number and sends a message through the hosted [SimpleWA](https://simplewa.com) API.
 
 ## 1. Create an account
 
-Sign up at [simplewa.com](https://simplewa.com). Every new account starts on a free trial — no plan or card required up front. The trial lets you connect one session and send one message / receive one message so you can confirm everything works before paying.
+Sign up at [simplewa.com](https://simplewa.com). New accounts start with a limited free trial, with no card required, so you can verify the connection and API before choosing a plan.
 
-## 2. Create a session and connect a number
+## 2. Create and connect a session
 
-From the [dashboard](https://simplewa.com/dashboard)'s Sessions page, click **Create Session** and give it a name. SimpleWA spins up an isolated environment for that number and shows you a QR code — open WhatsApp on your phone, go to **Linked Devices → Link a Device**, and scan it.
+Open **Sessions** in the [dashboard](https://simplewa.com/dashboard), select **Create Session**, and give the session a name. When its QR code appears:
 
-Once scanned, the session's status flips to `connected` within a few seconds, visible live on the Sessions page.
+1. Open WhatsApp on your phone.
+2. Go to **Linked Devices → Link a Device**.
+3. Scan the QR code shown by SimpleWA.
+
+Wait until the dashboard shows the session as `connected`.
 
 ## 3. Generate an API key
 
-Go to **Settings → API Key** in the dashboard and click **Generate**. The plaintext key (`swa_live_...`) is shown exactly once — copy it somewhere safe. See [authentication.md](authentication.md) for how it's used.
+Open **Settings → API Key** and select **Generate**. Copy the `swa_live_...` key immediately; the plaintext value is displayed only once. See [Authentication](authentication.md) for rotation and security guidance.
 
-## 4. Send your first message
+## 4. Send your first text
 
 ```bash
 curl -X POST https://simplewa.com/api/saas/gateway/sessions/{sessionId}/message \
   -H "X-API-Key: swa_live_..." \
   -H "Content-Type: application/json" \
-  -d '{"to": "15551234567", "body": "Hello from SimpleWA!"}'
+  -d '{"to":"15551234567","body":"Hello from SimpleWA!"}'
 ```
 
-Replace `{sessionId}` with the session's ID (shown in the dashboard's session card) and `to` with the recipient's number in international format, no `+` or leading zeros.
+Replace `{sessionId}` with the UUID shown on the session and `to` with the recipient's full international number, without `+`, spaces, or punctuation.
 
-## 5. Receive messages back
+## 5. Try media or location
 
-Register a webhook so incoming replies reach your own server or automation tool in real time — see [webhooks.md](webhooks.md). If you'd rather build this visually without writing a webhook receiver yourself, the official [n8n community node](n8n-integration.md) handles registration automatically.
+The same connected session can send images, video, audio, voice notes, documents, and locations. For example:
+
+```bash
+curl -X POST https://simplewa.com/api/saas/gateway/sessions/{sessionId}/send-location \
+  -H "X-API-Key: swa_live_..." \
+  -H "Content-Type: application/json" \
+  -d '{
+    "to":"15551234567",
+    "latitude":40.7128,
+    "longitude":-74.0060,
+    "description":"Meeting point"
+  }'
+```
+
+See [Sending messages](sending-messages.md) for every message type and request body.
+
+## 6. Receive replies
+
+Register a webhook to receive incoming messages in real time. See [Webhooks](webhooks.md), or use the [n8n integration](n8n-integration.md), whose Trigger node manages webhook registration automatically.
 
 ## Next steps
 
-- [Sending Messages](sending-messages.md) — full request/response shape, rate limits, delivery status
-- [Webhooks](webhooks.md) — payload shape and signature verification
-- [n8n Integration](n8n-integration.md) — build chatbots and automations without a backend
-- Full pricing and plan limits: [simplewa.com/#pricing](https://simplewa.com/#pricing)
+- [API reference](api-reference.md)
+- [Sending messages](sending-messages.md)
+- [Webhooks](webhooks.md)
+- [n8n integration](n8n-integration.md)
+- [Current plans and limits](https://simplewa.com/#pricing)
