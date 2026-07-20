@@ -58,5 +58,6 @@ Register a webhook to receive incoming messages in real time. See [Webhooks](web
 - [API reference](api-reference.md)
 - [Sending messages](sending-messages.md)
 - [Webhooks](webhooks.md)
+- [SDKs and language clients](sdks.md)
 - [n8n integration](n8n-integration.md)
 - [Current plans and limits](https://simplewa.com/#pricing)

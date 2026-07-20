@@ -55,12 +55,13 @@ See the [complete quickstart](docs/quickstart.md) for session setup and QR linki
 | [Sending messages](docs/sending-messages.md) | Text, images, video, audio, documents, and locations |
 | [Webhooks](docs/webhooks.md) | Registration, events, retries, payloads, and HMAC verification |
 | [n8n integration](docs/n8n-integration.md) | Install the node, send every supported message type, and use triggers |
+| [SDKs and language clients](docs/sdks.md) | JavaScript/TypeScript, Python, and PHP client guides |
 
-## Language guides and n8n
+## SDKs, language guides, and n8n
 
-- [Node.js / TypeScript](https://simplewa.com/blogs/whatsapp-api-nodejs-typescript/)
-- [Python](https://simplewa.com/blogs/whatsapp-api-python/)
-- [PHP / Laravel](https://simplewa.com/blogs/whatsapp-api-php-laravel/)
+- [JavaScript / TypeScript SDK guide](docs/sdk-javascript.md)
+- [Python SDK guide](docs/sdk-python.md)
+- [PHP / Laravel SDK guide](docs/sdk-php.md)
 - [n8n community node](https://www.npmjs.com/package/n8n-nodes-simplewa) — `npm install n8n-nodes-simplewa`
 
 ## Plans and custom automation
